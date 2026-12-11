@@ -5,6 +5,9 @@ global:
   manifest_path: "manifest/package.xml"
   api_version: "66.0"
   timeout: 30
+  pmd_ruleset: "pipeline/PMD_rules.xml"
+  pmd_report: "reports/pmd-report.xml"
+  
 
 org_specific:
 
@@ -15,7 +18,7 @@ org_specific:
       test_level: "RunSpecifiedTests"
       test_classes:
         - EmployeeTriggerTest
-      static_code_analysis: false
+      static_code_analysis: true
       auto_deployment: false
 
     credentials:
