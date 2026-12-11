@@ -92,18 +92,16 @@ pipeline {
                     def settings = branchConfig.settings
                     def credentials = branchConfig.credentials
 
-                    if (!credentials) {
-                        error("Credentials configuration not found")
-                    }
+                    if (!credentials?.client_id ||
+                        !credentials?.username ||
+                        !credentials?.jwt_key) {
 
-                    if (!credentials.client_id ||
-                        !credentials.username ||
-                        !credentials.jwt_key) {
-                        error("Required credential IDs are missing")
+                        error("Salesforce credential IDs are missing")
                     }
 
 
                     // Global Configuration
+
                     env.PROJECT_NAME =
                         globalConfig.project_name
 
@@ -120,7 +118,17 @@ pipeline {
                         globalConfig.timeout.toString()
 
 
+                    // PMD Configuration
+
+                    env.PMD_RULESET =
+                        globalConfig.pmd_ruleset
+
+                    env.PMD_REPORT =
+                        globalConfig.pmd_report
+
+
                     // Branch-Specific Configuration
+
                     env.SF_ORG_ALIAS =
                         settings.sfdc_org_alias
 
@@ -141,17 +149,17 @@ pipeline {
 
 
                     // Jenkins Credential References
-                    env.SF_CLIENT_ID_CRED =
+
+                    env.CLIENT_ID_CREDENTIAL =
                         credentials.client_id
 
-                    env.SF_USERNAME_CRED =
+                    env.USERNAME_CREDENTIAL =
                         credentials.username
 
-                    env.SF_JWT_KEY_CRED =
+                    env.JWT_KEY_CREDENTIAL =
                         credentials.jwt_key
 
                     echo "YAML configuration loaded successfully"
-                    echo "Credential references loaded successfully"
                 }
             }
         }
@@ -176,15 +184,9 @@ pipeline {
                 Test Level       : ${env.TEST_LEVEL}
                 Test Classes     : ${env.TEST_CLASSES}
                 PMD Enabled      : ${env.STATIC_CODE_ANALYSIS}
+                PMD Ruleset      : ${env.PMD_RULESET}
+                PMD Report       : ${env.PMD_REPORT}
                 Auto Deployment  : ${env.AUTO_DEPLOYMENT}
-
-                ========================================
-                JENKINS CREDENTIAL REFERENCES
-                ========================================
-
-                Client ID Reference : ${env.SF_CLIENT_ID_CRED}
-                Username Reference  : ${env.SF_USERNAME_CRED}
-                JWT Key Reference   : ${env.SF_JWT_KEY_CRED}
 
                 ========================================
                 """
@@ -195,10 +197,7 @@ pipeline {
         // Stage 6: Verify Salesforce CLI
         stage('Verify Salesforce CLI') {
             steps {
-
                 bat 'sf --version'
-
-                echo "Salesforce CLI verification successful"
             }
         }
 
@@ -207,40 +206,38 @@ pipeline {
         stage('Salesforce JWT Authentication') {
             steps {
 
-                echo "Authenticating with Salesforce..."
-
                 withCredentials([
 
                     string(
-                        credentialsId: env.SF_CLIENT_ID_CRED,
+                        credentialsId: env.CLIENT_ID_CREDENTIAL,
                         variable: 'SF_CLIENT_ID'
                     ),
 
                     string(
-                        credentialsId: env.SF_USERNAME_CRED,
+                        credentialsId: env.USERNAME_CREDENTIAL,
                         variable: 'SF_USERNAME'
                     ),
 
                     file(
-                        credentialsId: env.SF_JWT_KEY_CRED,
+                        credentialsId: env.JWT_KEY_CREDENTIAL,
                         variable: 'SF_JWT_KEY'
                     )
 
                 ]) {
 
                     bat '''
-                        @echo off
+                    @echo off
 
-                        sf org login jwt ^
-                            --client-id "%SF_CLIENT_ID%" ^
-                            --username "%SF_USERNAME%" ^
-                            --jwt-key-file "%SF_JWT_KEY%" ^
-                            --instance-url "%INSTANCE_URL%" ^
-                            --alias "%SF_ORG_ALIAS%"
+                    sf org login jwt ^
+                        --client-id "%SF_CLIENT_ID%" ^
+                        --jwt-key-file "%SF_JWT_KEY%" ^
+                        --username "%SF_USERNAME%" ^
+                        --instance-url "%INSTANCE_URL%" ^
+                        --alias "%SF_ORG_ALIAS%"
                     '''
-                }
 
-                echo "Salesforce JWT authentication successful"
+                    echo "Salesforce JWT authentication successful"
+                }
             }
         }
 
@@ -249,17 +246,119 @@ pipeline {
         stage('Verify Salesforce Org Connection') {
             steps {
 
-                echo "Verifying Salesforce org connection..."
-
                 bat '''
-                    @echo off
+                @echo off
 
-                    sf data query ^
-                        --query "SELECT Id, Name FROM Organization" ^
-                        --target-org "%SF_ORG_ALIAS%"
+                sf data query ^
+                    --query "SELECT Id, Name FROM Organization" ^
+                    --target-org "%SF_ORG_ALIAS%"
                 '''
 
                 echo "Salesforce org connection verified"
+            }
+        }
+
+
+        // Stage 9: Verify PMD Installation
+        stage('Verify PMD Installation') {
+
+            when {
+                expression {
+                    env.STATIC_CODE_ANALYSIS == 'true'
+                }
+            }
+
+            steps {
+
+                bat 'where pmd'
+
+                bat 'pmd --version'
+
+                echo "PMD installation verified"
+            }
+        }
+
+
+        // Stage 10: PMD Static Code Analysis
+        stage('PMD Static Code Analysis') {
+
+            when {
+                expression {
+                    env.STATIC_CODE_ANALYSIS == 'true'
+                }
+            }
+
+            steps {
+
+                script {
+
+                    if (!env.PMD_RULESET || !env.PMD_REPORT) {
+                        error("PMD configuration is missing in YAML")
+                    }
+
+                    if (!fileExists(env.PMD_RULESET)) {
+                        error("PMD ruleset file not found")
+                    }
+
+                    if (!fileExists(env.SOURCE_DIR)) {
+                        error("Salesforce source directory not found")
+                    }
+
+                    echo "Starting PMD Static Code Analysis"
+
+                    // Remove reports from previous builds
+                    dir('reports') {
+                        deleteDir()
+                    }
+
+                    bat 'if not exist reports mkdir reports'
+
+                    def pmdStatus = bat(
+                        returnStatus: true,
+                        script: '''
+                        @echo off
+
+                        pmd check ^
+                            -d "%SOURCE_DIR%" ^
+                            -R "%PMD_RULESET%" ^
+                            -f xml ^
+                            -r "%PMD_REPORT%" ^
+                            --no-progress
+                        '''
+                    )
+
+                    echo "PMD Exit Code: ${pmdStatus}"
+
+                    if (pmdStatus == 0) {
+
+                        echo "PMD analysis passed successfully"
+
+                    } else if (pmdStatus == 4) {
+
+                        error(
+                            "PMD detected code violations. " +
+                            "Check the archived PMD report."
+                        )
+
+                    } else {
+
+                        error(
+                            "PMD execution failed with exit code: " +
+                            "${pmdStatus}"
+                        )
+                    }
+                }
+            }
+
+            post {
+
+                always {
+
+                    archiveArtifacts(
+                        artifacts: 'reports/pmd-report.xml',
+                        allowEmptyArchive: true
+                    )
+                }
             }
         }
     }
@@ -271,7 +370,6 @@ pipeline {
         success {
             echo '========================================'
             echo 'Pipeline executed successfully'
-            echo 'Salesforce authentication completed'
             echo '========================================'
         }
 
@@ -284,7 +382,6 @@ pipeline {
 
         always {
             echo "Build completed: ${env.BUILD_NUMBER}"
-            echo "Git Branch: ${env.CURRENT_BRANCH}"
         }
     }
 }
