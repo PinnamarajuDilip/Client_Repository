@@ -7,6 +7,8 @@ trigger EmployeeTrigger on Employee__c (
         if (String.isBlank(emp.Department__c)) {
             emp.Department__c = 'IT';
         }
+        
+}
 
         // Assign default status
         if (String.isBlank(emp.Status__c)) {
@@ -46,5 +48,7 @@ trigger EmployeeTrigger on Employee__c (
 
             emp.Department__c = 'Management';
         }
+
+        
     }
 }

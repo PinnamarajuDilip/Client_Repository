@@ -1,0 +1,44 @@
+global:
+  project_name: "Salesforce Client Project"
+  source_dir: "force-app"
+  manifest_path: "manifest/package.xml"
+  api_version: "66.0"
+  timeout: 30
+
+org_specific:
+
+  develop_dilip:
+    settings:
+      sfdc_org_alias: "JenkinsDevOrg"
+      instance_url: "https://login.salesforce.com"
+      test_level: "RunSpecifiedTests"
+
+      test_classes:
+        - EmployeeTriggerTest
+
+      static_code_analysis: false
+      auto_deployment: false
+
+  qa:
+    settings:
+      sfdc_org_alias: "JenkinsDevOrg"
+      instance_url: "https://login.salesforce.com"
+      test_level: "RunLocalTests"
+      static_code_analysis: false
+      auto_deployment: false
+
+  uat:
+    settings:
+      sfdc_org_alias: "JenkinsDevOrg"
+      instance_url: "https://login.salesforce.com"
+      test_level: "RunLocalTests"
+      static_code_analysis: false
+      auto_deployment: false
+
+  main:
+    settings:
+      sfdc_org_alias: "JenkinsDevOrg"
+      instance_url: "https://login.salesforce.com"
+      test_level: "RunLocalTests"
+      static_code_analysis: false
+      auto_deployment: false
