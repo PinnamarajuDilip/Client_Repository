@@ -92,15 +92,18 @@ pipeline {
                     def settings = branchConfig.settings
                     def credentials = branchConfig.credentials
 
-                    if (!credentials?.client_id ||
-                        !credentials?.username ||
-                        !credentials?.jwt_key) {
-
-                        error("Salesforce credential IDs are missing")
+                    if (!credentials) {
+                        error("Credentials configuration not found")
                     }
 
-                    // Global Configuration
+                    if (!credentials.client_id ||
+                        !credentials.username ||
+                        !credentials.jwt_key) {
+                        error("Required credential IDs are missing")
+                    }
 
+
+                    // Global Configuration
                     env.PROJECT_NAME =
                         globalConfig.project_name
 
@@ -118,7 +121,6 @@ pipeline {
 
 
                     // Branch-Specific Configuration
-
                     env.SF_ORG_ALIAS =
                         settings.sfdc_org_alias
 
@@ -139,17 +141,17 @@ pipeline {
 
 
                     // Jenkins Credential References
-
-                    env.CLIENT_ID_CREDENTIAL =
+                    env.SF_CLIENT_ID_CRED =
                         credentials.client_id
 
-                    env.USERNAME_CREDENTIAL =
+                    env.SF_USERNAME_CRED =
                         credentials.username
 
-                    env.JWT_KEY_CREDENTIAL =
+                    env.SF_JWT_KEY_CRED =
                         credentials.jwt_key
 
                     echo "YAML configuration loaded successfully"
+                    echo "Credential references loaded successfully"
                 }
             }
         }
@@ -177,6 +179,14 @@ pipeline {
                 Auto Deployment  : ${env.AUTO_DEPLOYMENT}
 
                 ========================================
+                JENKINS CREDENTIAL REFERENCES
+                ========================================
+
+                Client ID Reference : ${env.SF_CLIENT_ID_CRED}
+                Username Reference  : ${env.SF_USERNAME_CRED}
+                JWT Key Reference   : ${env.SF_JWT_KEY_CRED}
+
+                ========================================
                 """
             }
         }
@@ -185,7 +195,10 @@ pipeline {
         // Stage 6: Verify Salesforce CLI
         stage('Verify Salesforce CLI') {
             steps {
+
                 bat 'sf --version'
+
+                echo "Salesforce CLI verification successful"
             }
         }
 
@@ -194,38 +207,40 @@ pipeline {
         stage('Salesforce JWT Authentication') {
             steps {
 
+                echo "Authenticating with Salesforce..."
+
                 withCredentials([
 
                     string(
-                        credentialsId: env.CLIENT_ID_CREDENTIAL,
+                        credentialsId: env.SF_CLIENT_ID_CRED,
                         variable: 'SF_CLIENT_ID'
                     ),
 
                     string(
-                        credentialsId: env.USERNAME_CREDENTIAL,
+                        credentialsId: env.SF_USERNAME_CRED,
                         variable: 'SF_USERNAME'
                     ),
 
                     file(
-                        credentialsId: env.JWT_KEY_CREDENTIAL,
+                        credentialsId: env.SF_JWT_KEY_CRED,
                         variable: 'SF_JWT_KEY'
                     )
 
                 ]) {
 
                     bat '''
-                    @echo off
+                        @echo off
 
-                    sf org login jwt ^
-                        --client-id "%SF_CLIENT_ID%" ^
-                        --jwt-key-file "%SF_JWT_KEY%" ^
-                        --username "%SF_USERNAME%" ^
-                        --instance-url "%INSTANCE_URL%" ^
-                        --alias "%SF_ORG_ALIAS%"
+                        sf org login jwt ^
+                            --client-id "%SF_CLIENT_ID%" ^
+                            --username "%SF_USERNAME%" ^
+                            --jwt-key-file "%SF_JWT_KEY%" ^
+                            --instance-url "%INSTANCE_URL%" ^
+                            --alias "%SF_ORG_ALIAS%"
                     '''
-
-                    echo "Salesforce JWT authentication successful"
                 }
+
+                echo "Salesforce JWT authentication successful"
             }
         }
 
@@ -234,12 +249,14 @@ pipeline {
         stage('Verify Salesforce Org Connection') {
             steps {
 
-                bat '''
-                @echo off
+                echo "Verifying Salesforce org connection..."
 
-                sf data query ^
-                    --query "SELECT Id, Name FROM Organization" ^
-                    --target-org "%SF_ORG_ALIAS%"
+                bat '''
+                    @echo off
+
+                    sf data query ^
+                        --query "SELECT Id, Name FROM Organization" ^
+                        --target-org "%SF_ORG_ALIAS%"
                 '''
 
                 echo "Salesforce org connection verified"
@@ -254,6 +271,7 @@ pipeline {
         success {
             echo '========================================'
             echo 'Pipeline executed successfully'
+            echo 'Salesforce authentication completed'
             echo '========================================'
         }
 
@@ -266,6 +284,7 @@ pipeline {
 
         always {
             echo "Build completed: ${env.BUILD_NUMBER}"
+            echo "Git Branch: ${env.CURRENT_BRANCH}"
         }
     }
 }

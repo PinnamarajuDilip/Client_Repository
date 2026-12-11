@@ -1,3 +1,4 @@
+
 global:
   project_name: "Salesforce Client Project"
   source_dir: "force-app"
@@ -12,17 +13,15 @@ org_specific:
       sfdc_org_alias: "JenkinsDevOrg"
       instance_url: "https://login.salesforce.com"
       test_level: "RunSpecifiedTests"
-
       test_classes:
         - EmployeeTriggerTest
-
       static_code_analysis: false
       auto_deployment: false
 
     credentials:
       client_id: "SF_Client_ID"
       username: "SF_Username"
-      jwt_key: "SF_JWT-KEY"
+      jwt_key: "SF_JWT_KEY"
 
   qa:
     settings:
@@ -35,7 +34,7 @@ org_specific:
     credentials:
       client_id: "SF_Client_ID"
       username: "SF_Username"
-      jwt_key: "SF_JWT-KEY"
+      jwt_key: "SF_JWT_KEY"
 
   uat:
     settings:
@@ -48,7 +47,7 @@ org_specific:
     credentials:
       client_id: "SF_Client_ID"
       username: "SF_Username"
-      jwt_key: "SF_JWT-KEY"
+      jwt_key: "SF_JWT_KEY"
 
   main:
     settings:
@@ -61,4 +60,4 @@ org_specific:
     credentials:
       client_id: "SF_Client_ID"
       username: "SF_Username"
-      jwt_key: "SF_JWT-KEY"
+      jwt_key: "SF_JWT_KEY"
