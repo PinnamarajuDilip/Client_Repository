@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ruleset name="Salesforce Apex Rules"
+    xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0
+    https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+
+    <description>
+        Static code analysis rules for Salesforce Apex.
+    </description>
+
+    <!-- Best Practices -->
+    <rule ref="category/apex/bestpractices.xml/ApexUnitTestClassShouldHaveAsserts"/>
+
+    <rule ref="category/apex/bestpractices.xml/AvoidGlobalModifier"/>
+
+    <!-- Performance -->
+    <rule ref="category/apex/performance.xml/OperationWithLimitsInLoop"/>
+
+    <rule ref="category/apex/performance.xml/AvoidDebugStatements"/>
+
+    <!-- Security -->
+    <rule ref="category/apex/security.xml/ApexSOQLInjection"/>
+
+    <rule ref="category/apex/security.xml/ApexCRUDViolation"/>
+
+    <!-- Error Prone -->
+    <rule ref="category/apex/errorprone.xml/EmptyCatchBlock"/>
+
+</ruleset>

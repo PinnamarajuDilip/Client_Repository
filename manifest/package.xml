@@ -32,5 +32,9 @@
         <members>*</members>
         <name>StaticResource</name>
     </types>
+    <types>
+        <members>Employee__c</members>
+        <name>CustomObject</name>
+    </types>
     <version>68.0</version>
 </Package>

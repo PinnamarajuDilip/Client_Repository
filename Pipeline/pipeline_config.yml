@@ -1,0 +1,66 @@
+
+global:
+  project_name: "Salesforce Client Project"
+  source_dir: "force-app"
+  manifest_path: "manifest/package.xml"
+  api_version: "66.0"
+  timeout: 30
+  pmd_ruleset: "pipeline/PMD_rules.xml"
+  pmd_report: "reports/pmd-report.xml"
+  
+
+org_specific:
+
+  develop_dilip:
+    settings:
+      sfdc_org_alias: "JenkinsDevOrg"
+      instance_url: "https://login.salesforce.com"
+      test_level: "RunSpecifiedTests"
+      test_classes:
+        - EmployeeTriggerTest
+      static_code_analysis: true
+      auto_deployment: false
+
+    credentials:
+      client_id: "SF_Client_ID"
+      username: "SF_Username"
+      jwt_key: "SF_JWT_KEY"
+
+  qa:
+    settings:
+      sfdc_org_alias: "JenkinsDevOrg"
+      instance_url: "https://login.salesforce.com"
+      test_level: "RunLocalTests"
+      static_code_analysis: false
+      auto_deployment: false
+
+    credentials:
+      client_id: "SF_Client_ID"
+      username: "SF_Username"
+      jwt_key: "SF_JWT_KEY"
+
+  uat:
+    settings:
+      sfdc_org_alias: "JenkinsDevOrg"
+      instance_url: "https://login.salesforce.com"
+      test_level: "RunLocalTests"
+      static_code_analysis: false
+      auto_deployment: false
+
+    credentials:
+      client_id: "SF_Client_ID"
+      username: "SF_Username"
+      jwt_key: "SF_JWT_KEY"
+
+  main:
+    settings:
+      sfdc_org_alias: "JenkinsDevOrg"
+      instance_url: "https://login.salesforce.com"
+      test_level: "RunLocalTests"
+      static_code_analysis: false
+      auto_deployment: false
+
+    credentials:
+      client_id: "SF_Client_ID"
+      username: "SF_Username"
+      jwt_key: "SF_JWT_KEY"
