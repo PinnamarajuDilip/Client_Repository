@@ -1,3 +1,4 @@
+
 trigger EmployeeTrigger on Employee__c (
     before insert, before update
 ) {
@@ -7,8 +8,6 @@ trigger EmployeeTrigger on Employee__c (
         if (String.isBlank(emp.Department__c)) {
             emp.Department__c = 'IT';
         }
-        
-}
 
         // Assign default status
         if (String.isBlank(emp.Status__c)) {
@@ -33,7 +32,7 @@ trigger EmployeeTrigger on Employee__c (
             );
         }
 
-        // NEW: Validate maximum salary
+        // Validate maximum salary
         if (emp.Salary__c != null &&
             emp.Salary__c > 1000000) {
 
@@ -42,12 +41,13 @@ trigger EmployeeTrigger on Employee__c (
             );
         }
 
-        // NEW: Assign Management department
+        // Assign Management department
         if (emp.Salary__c != null &&
             emp.Salary__c >= 100000) {
 
             emp.Department__c = 'Management';
         }
 
-        
-    }
+    } // End of for loop
+
+} // End of trigger
